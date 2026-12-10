@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# datasets: downloaded and normalized by the loaders in src/
+data/
+
+# results: written by the pipeline
+results/
+analysis/out/
+/seed_var.json
+
+# model weights and training artefacts
+*.safetensors
+*.bin
+*.pt
+*.pth
+**/checkpoint-*/
+**/tokenizer.json
+wandb/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

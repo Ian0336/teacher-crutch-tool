@@ -1,0 +1,7 @@
+# Enough for src/load_metaqa.py and analysis/run_all.sh: no GPU and no PyTorch.
+# Checked with Python 3.11, numpy 2.4.6, networkx 3.6.1, tokenizers 0.23.3, huggingface_hub 2.6.0.
+# Training and evaluation need requirements.txt instead.
+numpy
+networkx
+tokenizers
+huggingface_hub
