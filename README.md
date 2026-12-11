@@ -398,6 +398,61 @@ earlier state and cannot be regenerated exactly, and one group cannot be regener
   They were written to separate directories so that they stay apart from the runs behind the
   tables of the main text (`--out-root` of `src/sft_train.py` for the training runs).
 
+## Known issues in the code
+
+The code is released as it was run for the paper and is left unchanged, so that it stays the
+record of the reported runs. The points below were found after the release. Each says what is
+known about its effect on the reported runs.
+
+- **Node cap of the path executor.** `execute_signature` in `src/metaqa_path_exec.py` stops a
+  step at 5,000 nodes, and the flag that records this is not reset for the following steps: once
+  a step reaches the cap, each later step of that path expands only its first node. With the
+  settings of the verifier factorial (three paths, 64 candidates per path) this shortens the
+  candidate list of 23 of the 1,800 evaluation questions and of 40 of the 3,000 training
+  questions of the verifier, all of them three-hop; the share of gold answers among the
+  candidates is the same with and without it (0.9899 on the evaluation questions). With the
+  settings of the same-task evidence (top path, 20 names) it changes the list of 3 evaluation
+  and 4 training questions. The reported numbers were produced with this behaviour and were not
+  measured again with a corrected executor.
+- **Adapter merging.** `src/merge_eval.py` merges the two adapters with the `linear` rule of
+  PEFT, which combines their low-rank factors: for a weight above zero the result is the
+  weighted sum of the two updates plus cross terms between their factors, not the sum alone
+  (`combination_type="cat"` gives the sum). Appendix S9 describes the arm as run.
+- **`--lesson-weight`.** This option of `src/sft_train.py` has no effect: the Trainer removes
+  the weight column before batching, so every row is weighted 1. Four WebQSP runs with weights
+  0.5 and 0.2 gave the same predictions as the unweighted runs. No reported result uses the
+  option.
+- **Wording of the WebQSP lessons.** `src/webqsp_lessons.py` words a lesson as "what is the
+  <last part of the relation name> of <entity>" and skips a lesson whose question text is
+  already in the bank. For a path of two relations through an unnamed node only the second
+  relation is worded; 70.3% of the 21,258 lessons of the reported bank are such paths. Facts
+  with different relation paths can therefore share one question text. In the subgraphs of the
+  test and development splits about 30% of the distinct (entity, relation path) facts share
+  their question text with another fact, and for 43 to 46% of the shared texts the facts have
+  different answers. The training split, from which the bank is built, was not measured.
+- **Score of the verifier.** The token sets for "yes" and "no" in `score_yes_no_logits`
+  (`src/metaqa_path_exec.py`) both contain the line-break token, the first token of "\nyes"
+  and of "\nno". The sign of the score, and with it every decision at threshold 0, is not
+  affected. The size of the score can be, because the shared probability is added to both
+  sides, so the threshold sweep of appendix S3.5 is over this score and not over an exact
+  log-odds.
+- **Order of the KQA Pro graph.** `src/load_kqapro.py` adds the edges from a set, so their
+  order, and the example paths that `src/kqapro_align.py` stores, depend on Python's string
+  hashing, as for MetaQA above.
+- **Run names.** A run directory name holds the policy, the target, the learning rate when one
+  is passed, the epochs when they are not three, and the seed. It does not hold `--expand-k`,
+  `--batch-size`, the token budgets or the optimizer, and `--skip-done` only checks that
+  `eval.json` exists: change such a setting under a new `--run-name` or `--out-root`.
+  `src/kqapro_run.py` looks for the trained run under the three-epoch name whatever `--epochs`
+  says, and `src/run_experiment.py --skip-done` does not find runs trained with
+  `--prompt kqapro`.
+- **`src/reeval.py`** rewrites `eval.json` and `eval_detail.json` of every run that matches,
+  with the closed-book MetaQA prompt and 24 new tokens. Give it `--glob`, and
+  `--max-new-tokens 192` for the `clarify`, `kgexpl` and `boundary` arms; do not run it over
+  the raw-prompt verifier adapters, which are stored in the same directory.
+- **Library versions.** `requirements.txt` gives lower bounds. Qwen3 needs `transformers` 4.51
+  or later; appendix S10 lists the versions recorded for the reported runs.
+
 ## Seeds and statistics
 
 The main arms have three training seeds on Qwen3-8B and two for the verifier and the Llama arms;
